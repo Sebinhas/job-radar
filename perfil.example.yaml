@@ -1,0 +1,40 @@
+# Copia este archivo como perfil.yaml y escribe tu perfil real.
+# La IA lo usa para puntuar cada vacante: entre más concreto, mejores puntajes.
+
+nombre: Tu Nombre
+ciudad: Medellín, Antioquia
+titular: Desarrollador Full-Stack | Python | React | TypeScript
+
+educacion:
+  carrera: Ingeniería de Sistemas
+  universidad: Tu Universidad
+  estado: 8vo semestre
+  busca_practica: true
+
+experiencia_anos: 1
+experiencia:
+  - cargo: Desarrollador Full-Stack
+    empresa: Empresa de ejemplo
+    periodo: Ene 2025 – Actual
+    logros:
+      - Qué construiste, para quién y con qué tecnologías
+      - Un resultado medible (tiempo ahorrado, usuarios, rendimiento)
+
+habilidades:
+  frontend: [React, TypeScript, Tailwind CSS]
+  backend: [Python, FastAPI, NestJS, SQL]
+  bases_de_datos: [PostgreSQL, MySQL]
+  ia: [LangChain]
+  devops: [Git, Docker]
+
+idiomas:
+  ingles: B1
+
+preferencias:
+  modalidad: [presencial, híbrido, remoto]
+  disponibilidad: "Inmediata"
+
+# Reglas para la IA (las usan las respuestas automáticas; el filtro las ignora)
+reglas_respuesta:
+  - Tono profesional y cercano.
+  - No afirmar tecnologías, títulos o años que no estén en este perfil.

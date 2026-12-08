@@ -1,0 +1,102 @@
+# ===== Radar Computrabajo — configuración =====
+# Las búsquedas son el "slug" de la URL: co.computrabajo.com/trabajo-de-<slug>
+#   sufijo "-en-antioquia"  -> Medellín y área metropolitana
+#   sufijo "-en-remoto"     -> remoto (todo Colombia)
+# Siempre se consultan las últimas 24h ordenadas por fecha.
+
+busquedas:
+  # --- Prácticas (prioridad) ---
+  - practicante-sistemas-en-antioquia
+  - practicante-ingenieria-de-sistemas-en-antioquia
+  - practicante-ingenieria-informatica-en-antioquia
+  - practicante-desarrollo-de-software-en-antioquia
+  - practicante-desarrollador-en-antioquia
+  - practicante-tecnologia-en-antioquia
+  - practicante-datos-en-antioquia
+  - practicante-sistemas-en-remoto
+  - practicante-desarrollo-en-remoto
+  # --- Vacantes dev ---
+  - desarrollador-en-antioquia
+  - programador-en-antioquia
+  - ingeniero-de-software-en-antioquia
+  - full-stack-en-antioquia
+  - ingeniero-de-datos-en-antioquia
+  - desarrollador-en-remoto
+  - full-stack-en-remoto
+
+# ===== Magneto (magneto365.com) =====
+# URL: magneto365.com/co/trabajos/buscar/<ubicacion>/<búsqueda>
+# Los avisos de Magneto llegan marcados con 🟩 (los de Computrabajo con 🟦).
+magneto:
+  ubicacion: loc-medellin-antioquia
+  # Magneto ordena por relevancia: se ignoran ofertas publicadas hace más de N días
+  max_dias: 3
+  busquedas:
+    # --- Prácticas ---
+    - practicante-sistemas
+    - practicante-ingenieria-de-sistemas
+    - practicante-desarrollo-de-software
+    - practicante-tecnologia
+    - practicante-datos
+    - aprendiz-sistemas
+    # --- Vacantes dev ---
+    - desarrollador
+    - desarrollador-junior
+    - programador
+    - ingeniero-de-software
+    - full-stack
+    - ingeniero-de-datos
+
+# Si el título contiene alguna de estas palabras -> se marca como PRÁCTICA 🎓
+palabras_practica: [practicante, practica, práctica, pasante, pasantia, pasantía, aprendiz, estudiante, trainee, intern]
+
+# Si el título contiene alguna de estas -> se descarta (no avisa)
+excluir_titulo:
+  - ventas
+  - vendedor
+  - asesor comercial
+  - call center
+  - contact center
+  - conductor
+  - mensajero
+  - contable
+  - contabilidad
+  - recursos humanos
+  - talento humano
+  - mercadeo
+  - enfermer
+  - bodega
+  - senior
+  - sr.
+  - sst
+  - seguridad y salud
+  - mantenimiento
+  - electromec
+  - mecanic
+  - administrativ
+  - juridic
+  - abogad
+  - logistic
+  - compras
+  - publicidad
+  - cocina
+  - mesero
+
+# Intervalo entre rondas (minutos), con aleatoriedad
+intervalo_min: 9
+intervalo_max: 11
+# De 00:00 a 06:00 casi no publican: ronda más espaciada
+intervalo_noche_min: 20
+intervalo_noche_max: 35
+# Pausa entre cada búsqueda dentro de una ronda (segundos)
+pausa_entre_busquedas: [2, 6]
+
+# Base de datos local
+db: radar.db
+
+# ===== Fase 2: filtro con IA =====
+usar_ia: true
+# Solo avisa si el match es >= este puntaje (0-100)
+umbral_score: 55
+# Las prácticas tienen un umbral propio (más permisivo)
+umbral_practica: 50

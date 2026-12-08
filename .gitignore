@@ -1,0 +1,9 @@
+.env
+radar.db
+radar.log
+__pycache__/
+*.pdf
+perfil.yaml
+latido.txt
+radar_oculto.vbs
+*.db-journal
