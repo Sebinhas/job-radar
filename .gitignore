@@ -7,3 +7,4 @@ perfil.yaml
 latido.txt
 radar_oculto.vbs
 *.db-journal
+data/

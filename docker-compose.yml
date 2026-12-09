@@ -1,0 +1,19 @@
+services:
+  radar:
+    build: .
+    image: job-radar
+    container_name: job-radar
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      TZ: America/Bogota
+    volumes:
+      - ./data:/app/data               # radar.db, radar.log, latido.txt (persisten entre reinicios)
+      - ./perfil.yaml:/app/perfil.yaml:ro
+      - ./config.yaml:/app/config.yaml:ro  # editar búsquedas sin reconstruir: docker compose restart
+    stop_grace_period: 30s             # tiempo para enviar "Radar detenido" por Telegram
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "3"

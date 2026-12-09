@@ -21,10 +21,10 @@ Practicante Desarrollo / Automatización 2027-1
 - **Prácticas primero**: detecta prácticas y pasantías y las prioriza con un umbral propio.
 - **Filtros rápidos sin gastar IA**: palabras excluidas en el título (ventas, senior, call center…) y descarte de ofertas viejas.
 - **Avisos en Telegram** con botones para ver la oferta y postularse.
-- **Pensado para correr 24/7 en un PC**:
+- **Pensado para correr 24/7**, en tu PC o en la nube con Docker (guía gratis con Oracle Cloud):
   - Una sola instancia a la vez (lock por socket).
   - Ritmo humano: intervalos aleatorios, pausas entre búsquedas y rondas más espaciadas de noche.
-  - **Latido y detección de suspensión**: si el PC se suspende o se apaga, al volver te avisa cuánto tiempo estuvo sin vigilar.
+  - **Latido y detección de suspensión**: si el equipo se suspende o se apaga, al volver te avisa cuánto tiempo estuvo sin vigilar.
   - Te avisa si el programa se cae, si se detiene a mano o si los portales dejan de responder.
   - La primera ejecución registra las ofertas existentes sin avisar, para no inundar el chat.
 
@@ -41,6 +41,9 @@ radar/
 ├── db.py             # SQLite: ofertas vistas, puntaje y análisis
 ├── avisar.py         # Avisos puntuales desde scripts (.bat)
 └── setup_telegram.py # Asistente para conectar tu bot
+deploy/               # Despliegue en la nube: guía Oracle Cloud, setup de la VM, subida de secretos
+scripts/windows/      # Iniciar / detener / ver log en Windows
+Dockerfile · docker-compose.yml
 ```
 
 Flujo de cada ronda:
@@ -89,7 +92,20 @@ python -m radar.monitor --once     # una sola ronda
 python -m radar.monitor --demo 3   # envía 3 ofertas actuales a Telegram para ver el formato
 ```
 
-En Windows, `iniciar_radar.bat`, `detener_radar.bat` y `ver_log.bat` hacen lo obvio. Para que arranque oculto al iniciar sesión, adapta `radar_oculto.example.vbs` y ponle un acceso directo en `shell:startup`.
+En Windows, `scripts/windows/iniciar_radar.bat`, `detener_radar.bat` y `ver_log.bat` hacen lo obvio. Para que arranque oculto al iniciar sesión, adapta `scripts/windows/radar_oculto.example.vbs` y ponle un acceso directo en `shell:startup`.
+
+## ☁️ Desplegar 24/7 (sin dejar el PC encendido)
+
+```bash
+docker compose up -d --build    # necesita .env y perfil.yaml junto al compose
+```
+
+- Los datos (`radar.db`, `radar.log`, `latido.txt`) quedan en `./data/` y sobreviven a reinicios y actualizaciones.
+- La imagen usa la hora de Colombia (`TZ=America/Bogota`), necesaria para el intervalo nocturno.
+- `docker compose down` avisa por Telegram que el radar se detuvo. Si el proceso se cuelga, el healthcheck lo marca como `unhealthy`.
+- Variables opcionales: `RADAR_DATA_DIR` (carpeta de datos) y `PERFIL_PATH` (ruta del perfil).
+
+**Guía paso a paso, gratis, en Oracle Cloud Always Free:** [`deploy/ORACLE.md`](deploy/ORACLE.md).
 
 ## ⚙️ Configuración (`config.yaml`)
 

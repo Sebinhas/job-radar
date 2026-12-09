@@ -10,8 +10,10 @@ from __future__ import annotations
 import argparse
 import html
 import logging
+import logging.handlers
 import os
 import random
+import signal
 import socket
 import sys
 import time
@@ -31,9 +33,12 @@ from .filtro import Analisis, Filtro
 from .telegram import Telegram
 
 ROOT = Path(__file__).resolve().parent.parent
+# Datos que cambian (DB, log, latido). En local: la raíz del proyecto; en Docker: /app/data
+DATA = Path(os.getenv("RADAR_DATA_DIR") or ROOT)
+PERFIL = Path(os.getenv("PERFIL_PATH") or ROOT / "perfil.yaml")
 log = logging.getLogger("radar")
 _LOCK: socket.socket | None = None
-LATIDO = ROOT / "latido.txt"  # última vez que el radar estuvo vivo (epoch)
+LATIDO = DATA / "latido.txt"  # última vez que el radar estuvo vivo (epoch)
 
 
 def latir() -> None:
@@ -61,7 +66,7 @@ def duracion(seg: float) -> str:
 
 
 def avisar_seguro(tg: "Telegram | None", msg: str, intentos: int = 30) -> None:
-    """Envía a Telegram reintentando (al despertar el PC el wifi tarda en volver)."""
+    """Envía a Telegram reintentando (al despertar el equipo la red tarda en volver)."""
     if not tg:
         return
     for _ in range(intentos):
@@ -74,7 +79,7 @@ def avisar_seguro(tg: "Telegram | None", msg: str, intentos: int = 30) -> None:
 
 
 def dormir(seg: float, tg: "Telegram | None") -> None:
-    """Espera `seg` segundos en tramos cortos. Si el reloj salta (PC suspendido), avisa."""
+    """Espera `seg` segundos en tramos cortos. Si el reloj salta (equipo suspendido), avisa."""
     fin = time.monotonic() + seg
     while True:
         restante = fin - time.monotonic()
@@ -84,9 +89,9 @@ def dormir(seg: float, tg: "Telegram | None") -> None:
         time.sleep(min(30, restante))
         ahora = time.time()
         hueco = ahora - antes - min(30, restante)
-        if hueco > 120:  # el sleep de 30 s duró minutos/horas: el PC estuvo dormido
-            log.info("PC suspendido de %s a %s", hhmm(antes), hhmm(ahora))
-            avisar_seguro(tg, f"😴 <b>Radar pausado</b>: el PC estuvo suspendido de {hhmm(antes)} a "
+        if hueco > 120:  # el sleep de 30 s duró minutos/horas: el equipo estuvo dormido
+            log.info("Equipo suspendido de %s a %s", hhmm(antes), hhmm(ahora))
+            avisar_seguro(tg, f"😴 <b>Radar pausado</b>: el equipo estuvo suspendido de {hhmm(antes)} a "
                               f"{hhmm(ahora)} ({duracion(ahora - antes)}).\n🟢 Ya sigo vigilando.")
             latir()
             return  # ronda inmediata para ponerse al día
@@ -108,10 +113,10 @@ class Radar:
         if mg.get("busquedas"):
             self.fuentes["magneto"] = Magneto(mg.get("ubicacion", "loc-medellin-antioquia"))
         self.max_dias = int(mg.get("max_dias", 3))
-        self.db = DB(ROOT / cfg.get("db", "radar.db"))
+        self.db = DB(DATA / cfg.get("db", "radar.db"))
         self.kw_practica = [norm(k) for k in cfg.get("palabras_practica", [])]
         self.kw_excluir = [norm(k) for k in cfg.get("excluir_titulo", [])]
-        self.filtro = Filtro(ROOT / "perfil.yaml") if cfg.get("usar_ia") else None
+        self.filtro = Filtro(PERFIL) if cfg.get("usar_ia") else None
         self.fallos_seguidos = 0
         self.alerta_fallo_enviada = False
 
@@ -244,7 +249,9 @@ def main() -> None:
     ap.add_argument("--demo", type=int, default=0, help="enviar N ofertas actuales a Telegram y salir")
     args = ap.parse_args()
 
-    handlers: list[logging.Handler] = [logging.FileHandler(ROOT / "radar.log", encoding="utf-8")]
+    DATA.mkdir(parents=True, exist_ok=True)
+    handlers: list[logging.Handler] = [logging.handlers.RotatingFileHandler(
+        DATA / "radar.log", maxBytes=2_000_000, backupCount=3, encoding="utf-8")]
     if sys.stdout is not None:  # con pythonw (modo oculto) no hay consola
         if hasattr(sys.stdout, "reconfigure"):
             sys.stdout.reconfigure(encoding="utf-8")
@@ -262,6 +269,11 @@ def main() -> None:
             log.info("El radar ya está corriendo en otra ventana/proceso. Saliendo.")
             print("⚠️ El radar ya está corriendo (posiblemente oculto, desde el inicio de Windows).")
             return
+
+    # docker stop / systemd envían SIGTERM: tratarlo como Ctrl+C para avisar por Telegram
+    def _sigterm(*_):
+        raise KeyboardInterrupt
+    signal.signal(signal.SIGTERM, _sigterm)
 
     load_dotenv(ROOT / ".env")
     cfg = yaml.safe_load((ROOT / "config.yaml").read_text(encoding="utf-8"))
@@ -283,7 +295,7 @@ def main() -> None:
         print(f"Enviadas {len(ofs)} ofertas de prueba.")
         return
 
-    # Al arrancar con Windows puede no haber internet todavía: esperar hasta 10 min
+    # Al arrancar el equipo puede no haber internet todavía: esperar hasta 10 min
     for _ in range(60):
         try:
             requests.head("https://co.computrabajo.com", timeout=10)
@@ -336,7 +348,7 @@ def main() -> None:
             log.info("Próxima ronda en %.1f min", s / 60)
             dormir(s, tg)
     except KeyboardInterrupt:
-        avisar_seguro(tg, "🔴 Radar detenido (cerraste la ventana / Ctrl+C).", intentos=2)
+        avisar_seguro(tg, "🔴 Radar detenido (Ctrl+C o cierre manual).", intentos=2)
     except Exception as e:  # noqa: BLE001
         log.exception("El radar se cayó: %s", e)
         avisar_seguro(tg, f"🔴 <b>El radar se cayó</b> por un error: {html.escape(str(e))[:200]}\n"

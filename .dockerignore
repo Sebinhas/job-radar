@@ -1,0 +1,14 @@
+.git
+.claude
+.env
+*.db
+*.db-journal
+*.log
+latido.txt
+data/
+perfil.yaml
+*.pdf
+*.jfif
+__pycache__/
+scripts/
+deploy/
